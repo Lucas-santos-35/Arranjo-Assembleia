@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#4a6da7">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Gestão Ônibus">
+    <link rel="manifest" href="./manifest.json">
+    <title>Gestão de Transporte</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <style>
+        :root {
+            --primary: #4a6da7; --primary-dark: #354e7d;
+            --bg: #f0f2f5; --card: #ffffff; --text: #1c1e21; --text-sec: #65676b;
+            --success: #36a420; --warning: #f57c00; --danger: #fa3e3e; --border: #ccd0d5;
+        }
+
+        body { font-family: 'Roboto', sans-serif; background: var(--bg); color: var(--text); margin: 0; padding-bottom: 90px; }
+        
+        /* HEADER */
+        header { background: var(--primary); color: white; padding: 15px 20px; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 10px rgba(0,0,0,0.2); }
+        .header-top { display: flex; justify-content: space-between; align-items: center; }
+        h1 { margin: 0; font-size: 1.1rem; font-weight: 500; }
+        .event-name { font-size: 0.85rem; opacity: 0.9; margin-top: 4px; font-weight: 300; }
+
+        /* DASHBOARD */
+        .dashboard-container { padding: 15px; }
+        .progress-container { background: white; padding: 15px; border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.1); margin-bottom: 15px; }
+        .progress-labels { display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--text-sec); margin-bottom: 5px; }
+        .progress-bar-bg { height: 10px; background: #e4e6eb; border-radius: 5px; overflow: hidden; }
+        .progress-bar-fill { height: 100%; background: var(--success); width: 0%; transition: width 0.5s ease; }
+        
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .stat-box { background: white; padding: 12px; border-radius: 10px; text-align: center; box-shadow: 0 1px 2px rgba(0,0,0,0.1); }
+        .stat-num { font-size: 1.2rem; font-weight: bold; color: var(--primary); }
+        .stat-desc { font-size: 0.7rem; color: var(--text-sec); text-transform: uppercase; font-weight: 600; }
+
+        /* AÇÕES */
+        .actions-bar { padding: 0 15px; display: flex; gap: 10px; flex-direction: column; }
+        .search-box { background: white; border: 1px solid var(--border); padding: 12px; border-radius: 8px; font-size: 1rem; width: 100%; box-sizing: border-box; }
+        
+        .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;}
+        .btn { border: none; padding: 12px; border-radius: 8px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-green { background: var(--success); color: white; }
+        .btn-dark { background: #333; color: white; }
+        .btn-sec { background: white; color: var(--text); border: 1px solid var(--border); }
+        
+        /* LISTA */
+        .list-container { padding: 15px; }
+        .p-card { background: white; border-radius: 12px; padding: 15px; margin-bottom: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); border-left: 5px solid #ccc; }
+        .border-pendente { border-left-color: var(--danger); }
+        .border-parcial { border-left-color: var(--warning); }
+        .border-ok { border-left-color: var(--success); }
+
+        .p-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+        .p-name { font-size: 1.05rem; font-weight: 600; }
+        .status-badge { font-size: 0.7rem; padding: 3px 8px; border-radius: 20px; font-weight: bold; text-transform: uppercase; }
+        .bg-pendente { background: #ffebee; color: var(--danger); }
+        .bg-parcial { background: #fff3e0; color: var(--warning); }
+        .bg-ok { background: #e8f5e9; color: var(--success); }
+
+        .p-info { font-size: 0.85rem; color: var(--text-sec); margin-bottom: 10px;}
+        .p-footer { border-top: 1px solid #f0f2f5; padding-top: 10px; display: flex; justify-content: space-between; align-items: center; }
+        
+        .btn-icon { width: 36px; height: 36px; border-radius: 50%; border: none; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 1.1rem; margin-left: 5px;}
+        .btn-edit { background: #e3f2fd; color: var(--primary); }
+        .btn-pay { background: #e8f5e9; color: var(--success); }
+        .btn-del { background: #ffebee; color: var(--danger); }
+
+        /* MODAIS */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 200; justify-content: center; align-items: center; backdrop-filter: blur(3px); }
+        .modal-box { background: white; width: 90%; max-width: 400px; padding: 20px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); max-height: 90vh; overflow-y: auto; }
+        .modal-title { font-size: 1.2rem; font-weight: bold; margin-bottom: 15px; color: var(--primary); }
+        .input-group { margin-bottom: 15px; }
+        .input-label { display: block; font-size: 0.8rem; color: var(--text-sec); margin-bottom: 5px; font-weight: 500; }
+        .modal-input { width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 1rem; box-sizing: border-box; }
+        .modal-btns { display: flex; gap: 10px; margin-top: 20px; }
+
+        /* LISTA CONTRIBUIÇÕES */
+        .contrib-list { list-style: none; padding: 0; margin-top: 10px; max-height: 150px; overflow-y: auto; border: 1px solid #eee; border-radius: 4px;}
+        .contrib-item { display: flex; justify-content: space-between; padding: 10px; border-bottom: 1px solid #eee; align-items: center; font-size: 0.9rem;}
+
+        /* TABELA DE VISUALIZAÇÃO (SCREEN REPORT) */
+        .report-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+        .report-table th { background: #f0f2f5; text-align: left; padding: 8px; color: var(--text-sec); font-size: 0.75rem; text-transform: uppercase; }
+        .report-table td { border-bottom: 1px solid #eee; padding: 10px 8px; }
+        .report-summary { background: #f9f9f9; padding: 15px; border-radius: 8px; margin-top: 20px; border: 1px solid #eee; }
+        .rep-row { display: flex; justify-content: space-between; margin-bottom: 5px; font-size: 0.9rem; }
+        .rep-total { border-top: 1px solid #ddd; padding-top: 5px; margin-top: 5px; font-weight: bold; font-size: 1rem; }
+
+        /* PDF TEMPLATE (Hidden) */
+        #pdf-template { display: none; padding: 30px; font-family: Arial, sans-serif; color: #000; }
+        .pdf-t { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        .pdf-t th, .pdf-t td { border: 1px solid #999; padding: 6px; text-align: left; font-size: 11px; }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-top">
+            <div>
+                <h1>Transporte Teocrático</h1>
+                <div class="event-name" id="eventNameDisplay">Evento</div>
+            </div>
+            <button class="btn-icon" style="background:rgba(255,255,255,0.2); color:white;" onclick="openConfig()">⚙️</button>
+        </div>
+    </header>
+
+    <div class="dashboard-container">
+        <div class="progress-container">
+            <div class="progress-labels">
+                <span>Arrecadado: <b id="lblCollected">R$ 0</b></span>
+                <span>Contrato: <b id="lblGoal">R$ 0</b></span>
+            </div>
+            <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressBar"></div></div>
+            <div style="text-align:center; margin-top:5px; font-size:0.8rem; color:var(--text-sec)">
+                Saldo Empresa: <span id="lblBalance" style="font-weight:bold">R$ 0</span>
+            </div>
+            <div style="text-align:center; font-size:0.75rem; color:#888; margin-top:5px;">
+                (Passagens: <span id="lblTicketTotal">R$ 0</span> + Contribuições: <span id="lblContribTotal">R$ 0</span>)
+            </div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-box"><div class="stat-num" id="lblSeats">0/0</div><div class="stat-desc">Lugares</div></div>
+            <div class="stat-box"><div class="stat-num" id="lblTicket">R$ 0</div><div class="stat-desc">Passagem</div></div>
+        </div>
+    </div>
+
+    <div class="actions-bar">
+        <input type="text" class="search-box" id="searchInput" placeholder="🔍 Buscar irmão..." onkeyup="render()">
+        
+        <div class="btn-row">
+            <button class="btn btn-primary" onclick="openAdd()">+ Passageiro</button>
+            <button class="btn btn-green" onclick="openContrib()">💰 Contribuição</button>
+        </div>
+        <div class="btn-row">
+            <button class="btn btn-dark" onclick="viewScreenReport()">📋 Ver Tabela</button>
+            <button class="btn btn-sec" onclick="generatePDF()">📄 Baixar PDF</button>
+        </div>
+    </div>
+
+    <div id="passengerList" class="list-container"></div>
+
+    <div id="modalPassenger" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-title" id="modalTitle">Passageiro</div>
+            <input type="hidden" id="editIndex">
+            <div class="input-group"><label class="input-label">Nome</label><input type="text" class="modal-input" id="inpName"></div>
+            <div style="display:flex; gap:10px">
+                <div class="input-group" style="flex:1"><label class="input-label">RG/CPF</label><input type="text" class="modal-input" id="inpDoc"></div>
+                <div class="input-group" style="flex:1"><label class="input-label">Telefone</label><input type="tel" class="modal-input" id="inpPhone"></div>
+            </div>
+            <div class="input-group"><label class="input-label">Valor Pago (R$)</label><input type="number" class="modal-input" id="inpPaid" step="0.01"></div>
+            <div class="modal-btns"><button class="btn btn-sec" onclick="closeModal('modalPassenger')">Cancelar</button><button class="btn btn-primary" onclick="savePassenger()">Salvar</button></div>
+        </div>
+    </div>
+
+    <div id="modalPay" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-title">Receber Pagamento</div>
+            <p id="payName" style="margin-bottom:15px"></p>
+            <input type="hidden" id="payIndex">
+            <div class="input-group"><label class="input-label">Adicionar Valor (R$)</label><input type="number" class="modal-input" id="inpAddPay"></div>
+            <div class="modal-btns"><button class="btn btn-sec" onclick="closeModal('modalPay')">Cancelar</button><button class="btn btn-primary" onclick="confirmPayment()">Confirmar</button></div>
+        </div>
+    </div>
+
+    <div id="modalContrib" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-title">Contribuição Voluntária</div>
+            <div class="input-group"><label class="input-label">Quem contribuiu?</label><input type="text" class="modal-input" id="cName" placeholder="Ex: Irmão Anônimo"></div>
+            <div class="input-group"><label class="input-label">Valor (R$)</label><input type="number" class="modal-input" id="cVal"></div>
+            <button class="btn btn-green" style="width:100%; margin-bottom:15px;" onclick="addContribution()">✅ Adicionar e Salvar</button>
+            <div style="font-size:0.8rem; font-weight:bold; color:var(--text-sec); margin-bottom:5px;">Histórico de Contribuições:</div>
+            <ul id="contribList" class="contrib-list"></ul>
+            <div class="modal-btns"><button class="btn btn-sec" onclick="closeModal('modalContrib')">Voltar</button></div>
+        </div>
+    </div>
+
+    <div id="modalReport" class="modal-overlay">
+        <div class="modal-box" style="max-width:500px">
+            <div class="modal-title">Relatório Geral</div>
+            <div style="overflow-x:auto;">
+                <table class="report-table">
+                    <thead><tr><th>Nome</th><th>Pago</th><th>Status</th></tr></thead>
+                    <tbody id="screenReportBody"></tbody>
+                </table>
+            </div>
+            <div class="report-summary">
+                <div class="rep-row"><span>(+) Passagens:</span><span id="repPass"></span></div>
+                <div class="rep-row"><span>(+) Contribuições:</span><span id="repContrib"></span></div>
+                <div class="rep-row" style="color:var(--primary); font-weight:bold;"><span>(=) ARRECADADO:</span><span id="repTotal"></span></div>
+                <div class="rep-row"><span>(-) Custo Ônibus:</span><span id="repCost"></span></div>
+                <div class="rep-row rep-total" id="repBalContainer"><span>SALDO FINAL:</span><span id="repBalance"></span></div>
+            </div>
+            <div class="modal-btns"><button class="btn btn-sec" style="width:100%" onclick="closeModal('modalReport')">Fechar</button></div>
+        </div>
+    </div>
+
+    <div id="modalConfig" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-title">Configurações</div>
+            <div class="input-group"><label class="input-label">Nome Evento</label><input type="text" class="modal-input" id="confName"></div>
+            <div style="display:flex; gap:10px">
+                <div class="input-group"><label class="input-label">Custo Ônibus</label><input type="number" class="modal-input" id="confCost"></div>
+                <div class="input-group"><label class="input-label">Lugares</label><input type="number" class="modal-input" id="confSeats"></div>
+            </div>
+            <div class="input-group"><label class="input-label">Valor Passagem</label><input type="number" class="modal-input" id="confPrice"></div>
+            
+            <div style="background:#f0f8ff; padding:10px; border-radius:8px; margin-top:10px;">
+                <label class="input-label" style="color:var(--primary)">Compartilhar Dados</label>
+                <div style="display:flex; gap:5px;">
+                    <button class="btn btn-primary" style="font-size:0.7rem" onclick="backupData()">📤 Exportar</button>
+                    <button class="btn btn-sec" style="font-size:0.7rem" onclick="document.getElementById('importFile').click()">📥 Importar</button>
+                    <input type="file" id="importFile" style="display:none" onchange="importData(this)">
+                </div>
+            </div>
+            <div class="modal-btns"><button class="btn btn-sec" onclick="closeModal('modalConfig')">Fechar</button><button class="btn btn-primary" onclick="saveConfig()">Salvar</button></div>
+        </div>
+    </div>
+
+    <div id="pdf-template">
+        <div style="text-align:center; border-bottom:2px solid #000; padding-bottom:10px">
+            <h2 id="pdfEvent" style="margin:0">Relatório Financeiro</h2>
+            <p id="pdfDate" style="margin:5px 0"></p>
+        </div>
+        <h3 style="margin-bottom:5px">1. Lista de Passageiros</h3>
+        <table class="pdf-t">
+            <thead><tr><th>#</th><th>Nome</th><th>RG/CPF</th><th>Tel</th><th>Pago (R$)</th><th>Status</th></tr></thead>
+            <tbody id="pdfBody"></tbody>
+        </table>
+        <h3 style="margin-bottom:5px; margin-top:20px;">2. Contribuições</h3>
+        <table class="pdf-t" style="width:50%">
+            <thead><tr><th>Descrição</th><th>Valor</th></tr></thead>
+            <tbody id="pdfContribBody"></tbody>
+        </table>
+        <div style="background:#f9f9f9; padding:10px; border:1px solid #ddd; margin-top:15px;">
+            <div style="display:flex; justify-content:space-between"><span>(+) Passagens:</span><span id="pdfTotalPass"></span></div>
+            <div style="display:flex; justify-content:space-between"><span>(+) Contribuições:</span><span id="pdfTotalContrib"></span></div>
+            <hr>
+            <div style="display:flex; justify-content:space-between; font-weight:bold"><span>(=) ARRECADAÇÃO:</span><span id="pdfGrandTotal"></span></div>
+            <div style="display:flex; justify-content:space-between"><span>(-) Custo Ônibus:</span><span id="pdfBusCost"></span></div>
+            <div style="display:flex; justify-content:space-between; font-weight:bold; margin-top:5px;"><span>SALDO FINAL:</span><span id="pdfFinalBalance"></span></div>
+        </div>
+    </div>
+
+    <script>
+        // DATA
+        let data = JSON.parse(localStorage.getItem('jwBusPro_v3')) || {
+            config: { name: 'Assembleia', busCost: 0, seats: 45, ticketPrice: 0 },
+            passengers: [],
+            contributions: []
+        };
+        if(!data.contributions) data.contributions = [];
+
+        function saveData() { localStorage.setItem('jwBusPro_v3', JSON.stringify(data)); render(); }
+
+        // RENDER
+        function render() {
+            const conf = data.config;
+            const passTotal = data.passengers.reduce((a, b) => a + (parseFloat(b.paid)||0), 0);
+            const contribTotal = data.contributions.reduce((a, b) => a + (parseFloat(b.amount)||0), 0);
+            const totalCollected = passTotal + contribTotal;
+            const balance = conf.busCost - totalCollected;
+
+            document.getElementById('eventNameDisplay').innerText = conf.name;
+            document.getElementById('lblCollected').innerText = fmt(totalCollected);
+            document.getElementById('lblGoal').innerText = fmt(conf.busCost);
+            document.getElementById('lblTicketTotal').innerText = fmt(passTotal);
+            document.getElementById('lblContribTotal').innerText = fmt(contribTotal);
+            document.getElementById('lblSeats').innerText = `${data.passengers.length}/${conf.seats}`;
+            document.getElementById('lblTicket').innerText = fmt(conf.ticketPrice);
+
+            let pct = conf.busCost > 0 ? (totalCollected / conf.busCost) * 100 : 0;
+            document.getElementById('progressBar').style.width = Math.min(pct, 100) + '%';
+            
+            const bEl = document.getElementById('lblBalance');
+            bEl.innerText = balance <= 0 ? `PAGO (Sobra ${fmt(Math.abs(balance))})` : `Falta ${fmt(balance)}`;
+            bEl.style.color = balance <= 0 ? 'var(--success)' : 'var(--danger)';
+
+            const list = document.getElementById('passengerList'); list.innerHTML = '';
+            const term = document.getElementById('searchInput').value.toLowerCase();
+            
+            data.passengers.forEach((p, idx) => {
+                if(term && !p.name.toLowerCase().includes(term)) return;
+                const rem = conf.ticketPrice - p.paid;
+                let st = { cls: 'bg-pendente', brd: 'border-pendente', txt: 'PENDENTE', col: 'var(--danger)' };
+                if(rem <= 0.5) st = { cls: 'bg-ok', brd: 'border-ok', txt: 'QUITADO', col: 'var(--success)' };
+                else if(p.paid > 0) st = { cls: 'bg-parcial', brd: 'border-parcial', txt: 'PARCIAL', col: 'var(--warning)' };
+
+                const d = document.createElement('div'); d.className = `p-card ${st.brd}`;
+                d.innerHTML = `
+                    <div class="p-header"><div class="p-name">${p.name}</div><span class="status-badge ${st.cls}">${st.txt}</span></div>
+                    <div class="p-info"><span>🪪 ${p.doc||'--'}</span> | <span>📞 ${p.phone||'--'}</span></div>
+                    <div class="p-footer">
+                        <div style="font-weight:bold; color:${st.col}">Pago: ${fmt(p.paid)}</div>
+                        <div style="display:flex">
+                            <button class="btn-icon btn-edit" onclick="editP(${idx})">✏️</button>
+                            <button class="btn-icon btn-pay" onclick="payP(${idx})">💲</button>
+                            <button class="btn-icon btn-del" onclick="delP(${idx})">🗑️</button>
+                        </div>
+                    </div>`;
+                list.appendChild(d);
+            });
+        }
+
+        // ACTIONS
+        function openAdd() { setupModal('Novo', -1, '', '', '', ''); openModal('modalPassenger'); }
+        function editP(i) { const p=data.passengers[i]; setupModal('Editar', i, p.name, p.doc, p.phone, p.paid); openModal('modalPassenger'); }
+        function setupModal(t, i, n, d, ph, pa) {
+            document.getElementById('modalTitle').innerText = t; document.getElementById('editIndex').value = i;
+            document.getElementById('inpName').value = n; document.getElementById('inpDoc').value = d;
+            document.getElementById('inpPhone').value = ph; document.getElementById('inpPaid').value = pa;
+        }
+        function savePassenger() {
+            const i=parseInt(document.getElementById('editIndex').value);
+            const obj={name:document.getElementById('inpName').value, doc:document.getElementById('inpDoc').value, phone:document.getElementById('inpPhone').value, paid:parseFloat(document.getElementById('inpPaid').value)||0};
+            if(!obj.name) return alert("Nome obrigatório");
+            if(i===-1) data.passengers.push(obj); else data.passengers[i]=obj;
+            saveData(); closeModal('modalPassenger');
+        }
+        function delP(i) { if(confirm("Apagar?")) { data.passengers.splice(i,1); saveData(); }}
+        
+        function payP(i) { document.getElementById('payName').innerText=data.passengers[i].name; document.getElementById('payIndex').value=i; document.getElementById('inpAddPay').value=''; openModal('modalPay'); }
+        function confirmPayment() { const i=document.getElementById('payIndex').value; const v=parseFloat(document.getElementById('inpAddPay').value)||0; if(v!==0){ data.passengers[i].paid+=v; saveData(); closeModal('modalPay'); }}
+
+        function openConfig() {
+            document.getElementById('confName').value=data.config.name; document.getElementById('confCost').value=data.config.busCost;
+            document.getElementById('confSeats').value=data.config.seats; document.getElementById('confPrice').value=data.config.ticketPrice; openModal('modalConfig');
+        }
+        function saveConfig() {
+            data.config={name:document.getElementById('confName').value, busCost:parseFloat(document.getElementById('confCost').value)||0, seats:parseInt(document.getElementById('confSeats').value)||0, ticketPrice:parseFloat(document.getElementById('confPrice').value)||0};
+            saveData(); closeModal('modalConfig');
+        }
+        function backupData() {
+            const a = document.createElement('a'); a.href = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(data));
+            a.download = `Transporte_${data.config.name}.json`; a.click();
+        }
+        function importData(inp) {
+            const f = inp.files[0]; if(!f) return;
+            const r = new FileReader(); r.onload = e => { try { data = JSON.parse(e.target.result); saveData(); alert("Dados importados!"); closeModal('modalConfig'); } catch(err){alert("Erro arquivo");}};
+            r.readAsText(f);
+        }
+
+        // CONTRIBUICOES
+        function openContrib() { renderContribList(); openModal('modalContrib'); }
+        function addContribution() {
+            const n = document.getElementById('cName').value || 'Anônimo'; const v = parseFloat(document.getElementById('cVal').value) || 0;
+            if(v > 0) { data.contributions.push({name: n, amount: v}); document.getElementById('cName').value=''; document.getElementById('cVal').value=''; saveData(); closeModal('modalContrib'); }
+        }
+        function delContrib(i) { data.contributions.splice(i,1); renderContribList(); saveData(); }
+        function renderContribList() {
+            const ul = document.getElementById('contribList'); ul.innerHTML='';
+            data.contributions.forEach((c, i) => {
+                ul.innerHTML += `<li class="contrib-item"><span>${c.name}</span><div style="display:flex; align-items:center; gap:10px"><b>${fmt(c.amount)}</b><button style="color:red;border:none;background:none;cursor:pointer" onclick="delContrib(${i})">×</button></div></li>`;
+            });
+        }
+
+        // --- VISUALIZAR RELATÓRIO NA TELA (CORRIGIDO) ---
+        function viewScreenReport() {
+            const tb = document.getElementById('screenReportBody'); tb.innerHTML = '';
+            let pTot = 0;
+            
+            data.passengers.forEach(p => {
+                pTot += p.paid;
+                const rem = data.config.ticketPrice - p.paid;
+                let st = rem <= 0.5 ? '<span style="color:green;font-weight:bold">OK</span>' : '<span style="color:red">DEVE</span>';
+                tb.innerHTML += `<tr><td>${p.name}</td><td>${fmt(p.paid)}</td><td>${st}</td></tr>`;
+            });
+
+            const contribArr = data.contributions || [];
+            const cTot = contribArr.reduce((a,b)=>a+(parseFloat(b.amount)||0),0);
+            const grand = pTot + cTot;
+            const bal = data.config.busCost - grand;
+
+            document.getElementById('repPass').innerText = fmt(pTot);
+            document.getElementById('repContrib').innerText = fmt(cTot);
+            document.getElementById('repTotal').innerText = fmt(grand);
+            document.getElementById('repCost').innerText = fmt(data.config.busCost);
+            
+            const balEl = document.getElementById('repBalance');
+            balEl.innerText = bal <= 0 ? "PAGO (Sobra "+fmt(Math.abs(bal))+")" : "FALTA "+fmt(bal);
+            balEl.style.color = bal <= 0 ? 'var(--success)' : 'var(--danger)';
+
+            openModal('modalReport');
+        }
+
+        // PDF
+        function generatePDF() {
+            const pb = document.getElementById('pdfBody'); pb.innerHTML='';
+            const pc = document.getElementById('pdfContribBody'); pc.innerHTML='';
+            let pTot = 0;
+            data.passengers.forEach((p,i)=>{
+                pTot += p.paid;
+                const r = data.config.ticketPrice - p.paid;
+                pb.innerHTML += `<tr><td>${i+1}</td><td>${p.name}</td><td>${p.doc}</td><td>${p.phone}</td><td>${fmt(p.paid)}</td><td>${r<=0.5?'OK':'DEVE'}</td></tr>`;
+            });
+            let cTot = 0;
+            data.contributions.forEach(c => {
+                cTot += c.amount;
+                pc.innerHTML += `<tr><td>${c.name}</td><td>${fmt(c.amount)}</td></tr>`;
+            });
+            if(cTot === 0) pc.innerHTML = '<tr><td colspan="2">- Sem contribuições -</td></tr>';
+
+            const grand = pTot + cTot;
+            const bal = data.config.busCost - grand;
+            document.getElementById('pdfEvent').innerText = data.config.name;
+            document.getElementById('pdfDate').innerText = new Date().toLocaleDateString();
+            document.getElementById('pdfTotalPass').innerText = fmt(pTot);
+            document.getElementById('pdfTotalContrib').innerText = fmt(cTot);
+            document.getElementById('pdfGrandTotal').innerText = fmt(grand);
+            document.getElementById('pdfBusCost').innerText = fmt(data.config.busCost);
+            document.getElementById('pdfFinalBalance').innerText = bal <= 0 ? "PAGO (Sobra "+fmt(Math.abs(bal))+")" : "FALTA PAGAR: " + fmt(bal);
+
+            const el = document.getElementById('pdf-template'); el.style.display='block';
+            html2pdf().set({ margin:10, filename:`Relatorio_${data.config.name}.pdf`, jsPDF:{unit:'mm',format:'a4'} }).from(el).save().then(()=>el.style.display='none');
+        }
+
+        function fmt(v) { return v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
+        
+        // FUNÇÕES PADRONIZADAS (CORREÇÃO)
+        function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+        
+        render();
+        if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
+    </script>
+</body>
+</html>
